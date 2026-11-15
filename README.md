@@ -28,9 +28,9 @@ void read_file() {
 | When the scope exits normally | `SCOPE_SUCCESS { action; };` | `scope_guard::make_scope_success(action)` |
 
 `return`, `break` and `continue` count as normal exits. Exceptions caught within the scope do not trigger `SCOPE_FAIL`.
-Failure means the uncaught exception count has increased since guard construction. The count is per thread, so do not keep `SCOPE_FAIL` or `SCOPE_SUCCESS` guards across `co_await` or move them to another thread.
+Failure means the uncaught exception count has increased since guard construction. The count is per thread, so do not keep `SCOPE_FAIL` or `SCOPE_SUCCESS` guards across `co_await` or `co_yield`, or move them to another thread.
 
-Guards run in reverse order of construction. Macro actions capture by reference (`[&]`). Referenced objects must remain usable until the action runs. A returned local may already be moved from when the action runs.
+Guards run in reverse order of construction. Macro actions capture by reference (`[&]`). Referenced objects must remain usable until the action runs. A returned local may already be moved from when the action runs, and changes to it may not reach the caller.
 
 ### Named guards and cancellation
 
@@ -79,7 +79,7 @@ Define settings before including `scope_guard.hpp`, consistently in every transl
 | `SCOPE_GUARD_NO_THROW_ACTION` | Requires `noexcept` actions. Macro lambdas are declared `noexcept`. |
 | `SCOPE_GUARD_SUPPRESS_THROW_ACTION` | Catches action invocation exceptions when C++ exceptions are enabled. |
 
-With the default policy, an action that throws during stack unwinding terminates the program.
+With the default policy, an action that throws during stack unwinding terminates the program. Use `SCOPE_SUCCESS` for actions that may throw and are not needed after a failure.
 
 Both non-default policies require non-throwing action destructors. Suppression does not cover construction or move exceptions.
 

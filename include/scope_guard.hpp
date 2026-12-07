@@ -46,9 +46,8 @@
 // SCOPE_GUARD_MAY_THROW_ACTION allows exceptions from the action to propagate (default).
 // SCOPE_GUARD_NO_THROW_ACTION requires noexcept action invocation and destruction.
 // SCOPE_GUARD_SUPPRESS_THROW_ACTION catches invocation exceptions when C++ exceptions are enabled.
-// SCOPE_GUARD_CATCH_HANDLER is a non-throwing statement run when an action exception is caught. It is ignored unless SCOPE_GUARD_SUPPRESS_THROW_ACTION is defined.
-// Configure these settings consistently in every translation unit before including this header.
-// Names used by the catch handler must be declared before this header.
+// SCOPE_GUARD_CATCH_HANDLER is a non-throwing statement run on a suppressed exception.
+// Define settings identically in every translation unit, before this header and any names the handler uses.
 
 #if !defined(SCOPE_GUARD_MAY_THROW_ACTION) && !defined(SCOPE_GUARD_NO_THROW_ACTION) && !defined(SCOPE_GUARD_SUPPRESS_THROW_ACTION)
 #  define SCOPE_GUARD_MAY_THROW_ACTION
@@ -141,17 +140,17 @@ class on_exit_policy {
 
 // Failure means more exceptions are in flight than at construction. The count is per thread.
 class on_fail_policy {
-  int ec_;
+  int exception_count_;
 
  public:
-  explicit on_fail_policy(bool execute) noexcept : ec_{execute ? uncaught_exceptions() : -1} {}
+  explicit on_fail_policy(bool execute) noexcept : exception_count_{execute ? uncaught_exceptions() : -1} {}
 
   void dismiss() noexcept {
-    ec_ = -1;
+    exception_count_ = -1;
   }
 
   bool should_execute() const noexcept {
-    return ec_ != -1 && ec_ < uncaught_exceptions();
+    return exception_count_ != -1 && exception_count_ < uncaught_exceptions();
   }
 
   template <typename F>
@@ -161,17 +160,17 @@ class on_fail_policy {
 };
 
 class on_success_policy {
-  int ec_;
+  int exception_count_;
 
  public:
-  explicit on_success_policy(bool execute) noexcept : ec_{execute ? uncaught_exceptions() : -1} {}
+  explicit on_success_policy(bool execute) noexcept : exception_count_{execute ? uncaught_exceptions() : -1} {}
 
   void dismiss() noexcept {
-    ec_ = -1;
+    exception_count_ = -1;
   }
 
   bool should_execute() const noexcept {
-    return ec_ != -1 && ec_ >= uncaught_exceptions();
+    return exception_count_ != -1 && exception_count_ >= uncaught_exceptions();
   }
 
   template <typename F>
@@ -233,21 +232,20 @@ class scope_guard {
         action_(NEARGYE_SCOPE_GUARD_MOV(action)) {}
 
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)
-  // GCC 9-10 and MSVC rethrow the wrong exception after a handler nested in a constructor try block, so suppress in a helper.
+  // GCC 9-10 and MSVC rethrow the wrong exception after a try/catch nested in a constructor try-block handler.
   static void handle_construction_failure(A& action) {
     NEARGYE_SCOPE_GUARD_TRY
       P::construction_failed(action);
     NEARGYE_SCOPE_GUARD_CATCH
   }
 
-  // No guard exists after a failed move, so exit/fail clean up through the source.
-  // The source must remain usable. Under MAY_THROW, a cleanup exception replaces the move exception.
+  // A failed move leaves no guard, so exit and fail run the source action. A throwing cleanup replaces the move exception.
   scope_guard(A&& action, std::false_type) try
       : policy_{true},
         action_(NEARGYE_SCOPE_GUARD_MOV(action)) {
   } catch (...) {
     handle_construction_failure(action);
-    // Falling through a constructor function-try-block handler rethrows the original exception.
+    // The end of the handler rethrows the move exception.
   }
 #else
   scope_guard(A&& action, std::false_type)
@@ -377,7 +375,7 @@ using detail::make_scope_success;
 #define NEARGYE_SCOPE_GUARD_MAKE_SCOPE_FAIL    ::scope_guard::detail::scope_fail_tag{}    << NEARGYE_SCOPE_GUARD_ACTION
 #define NEARGYE_SCOPE_GUARD_MAKE_SCOPE_SUCCESS ::scope_guard::detail::scope_success_tag{} << NEARGYE_SCOPE_GUARD_ACTION
 
-// Clang 22 warns about __COUNTER__ with -pedantic. This silences it for guards that are not inside another macro's arguments.
+// Clang 22 -pedantic warns about __COUNTER__. This works only outside other macros' arguments.
 #if defined(__clang__) && __clang_major__ == 22
 #  define NEARGYE_SCOPE_GUARD_COUNTER_PUSH _Pragma("clang diagnostic push") _Pragma("clang diagnostic ignored \"-Wc2y-extensions\"")
 #  define NEARGYE_SCOPE_GUARD_COUNTER_POP  _Pragma("clang diagnostic pop")

@@ -110,8 +110,8 @@ namespace detail {
 
 #if !defined(_MSC_VER) && (defined(__clang__) || defined(__GNUC__)) && __cplusplus < 201703L
 inline int uncaught_exceptions() noexcept {
-  // __cxa_eh_globals starts with the caughtExceptions pointer, followed by uncaughtExceptions.
-  return static_cast<int>(*reinterpret_cast<const unsigned int*>(reinterpret_cast<const char*>(::__cxxabiv1::__cxa_get_globals()) + sizeof(void*)));
+  // __cxa_eh_globals starts with the caughtExceptions pointer, followed by unsigned int uncaughtExceptions.
+  return static_cast<int>(*static_cast<const unsigned int*>(static_cast<const void*>(reinterpret_cast<const char*>(::__cxxabiv1::__cxa_get_globals()) + sizeof(void*))));
 }
 #else
 inline int uncaught_exceptions() noexcept {

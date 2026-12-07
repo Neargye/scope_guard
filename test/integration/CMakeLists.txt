@@ -35,13 +35,16 @@ function(add_integration_test name script)
              "-DSCOPE_GUARD_CXX_COMPILER=${CMAKE_CXX_COMPILER}"
              "-DSCOPE_GUARD_COMPILER_CACHE=${integration_cache}"
              "-DSCOPE_GUARD_BUILD_CONFIG=$<CONFIG>"
-             "-DSCOPE_GUARD_INSTALL_DATADIR=${CMAKE_INSTALL_DATADIR}"
+             "-DSCOPE_GUARD_INSTALL_DATADIR=share"
              ${ARGN} -P "${CMAKE_CURRENT_SOURCE_DIR}/${script}")
 endfunction()
 
 add_integration_test(install-consumer-default run_consumer.cmake -DSCOPE_GUARD_INTEGRATION_MODE=install -DSCOPE_GUARD_INSTALL_INCLUDEDIR=include)
 
 add_integration_test(install-consumer-custom-includedir run_consumer.cmake -DSCOPE_GUARD_INTEGRATION_MODE=install -DSCOPE_GUARD_INSTALL_INCLUDEDIR=custom_headers)
+
+# The header-only package must stay visible when LIBDIR names another architecture.
+add_integration_test(install-consumer-arch-libdir run_consumer.cmake -DSCOPE_GUARD_INTEGRATION_MODE=install -DSCOPE_GUARD_INSTALL_INCLUDEDIR=include -DSCOPE_GUARD_INSTALL_LIBDIR=lib/other-arch)
 
 add_integration_test(subproject-consumer run_consumer.cmake -DSCOPE_GUARD_INTEGRATION_MODE=subproject)
 

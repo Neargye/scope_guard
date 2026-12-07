@@ -34,7 +34,12 @@ if(SCOPE_GUARD_INTEGRATION_MODE STREQUAL "install")
     set(package_build_dir "${SCOPE_GUARD_INTEGRATION_BINARY_DIR}/package-build")
     set(install_prefix "${SCOPE_GUARD_INTEGRATION_BINARY_DIR}/install")
 
-    run_checked("${CMAKE_COMMAND}" -S "${SCOPE_GUARD_SOURCE_DIR}" -B "${package_build_dir}" ${generator_args} ${config_args} -DSCOPE_GUARD_OPT_BUILD_EXAMPLES=OFF -DSCOPE_GUARD_OPT_BUILD_TESTS=OFF -DSCOPE_GUARD_OPT_INSTALL=ON "-DCMAKE_INSTALL_INCLUDEDIR=${SCOPE_GUARD_INSTALL_INCLUDEDIR}" "-DCMAKE_INSTALL_DATADIR=${SCOPE_GUARD_INSTALL_DATADIR}")
+    set(package_args)
+    if(SCOPE_GUARD_INSTALL_LIBDIR)
+        list(APPEND package_args "-DCMAKE_INSTALL_LIBDIR=${SCOPE_GUARD_INSTALL_LIBDIR}")
+    endif()
+
+    run_checked("${CMAKE_COMMAND}" -S "${SCOPE_GUARD_SOURCE_DIR}" -B "${package_build_dir}" ${generator_args} ${config_args} -DSCOPE_GUARD_OPT_BUILD_EXAMPLES=OFF -DSCOPE_GUARD_OPT_BUILD_TESTS=OFF -DSCOPE_GUARD_OPT_INSTALL=ON "-DCMAKE_INSTALL_INCLUDEDIR=${SCOPE_GUARD_INSTALL_INCLUDEDIR}" "-DCMAKE_INSTALL_DATADIR=${SCOPE_GUARD_INSTALL_DATADIR}" ${package_args})
 
     run_checked("${CMAKE_COMMAND}" --install "${package_build_dir}" --prefix "${install_prefix}" ${build_config_args})
 

@@ -29,6 +29,32 @@ static_assert(!std::is_nothrow_destructible<decltype(scope_guard::make_scope_exi
 #  include <stdexcept>
 #endif
 
+namespace {
+
+// MSVC /Od reports C4702 if a body that always leaves makes macro code unreachable.
+int leave_by_return(int& cleanups) {
+  WITH_SCOPE_EXIT({ ++cleanups; }) {
+    WITH_SCOPE_SUCCESS({ ++cleanups; }) {
+      WITH_SCOPE_FAIL({ cleanups = -100; }) {
+        WITH_DEFER({ ++cleanups; }) { return 1; }
+      }
+    }
+  }
+  return 0;
+}
+
+int leave_by_break_or_continue(int& cleanups) {
+  int steps = 0;
+  for (int i = 0; i < 2; ++i) {
+    WITH_SCOPE_EXIT({ ++cleanups; }) { ++steps; break; }
+    WITH_SCOPE_SUCCESS({ ++cleanups; }) { ++steps; continue; }
+    ++steps;
+  }
+  return steps;
+}
+
+} // namespace
+
 int main() {
   int order = 0;
   {
@@ -55,6 +81,12 @@ int main() {
   }
   if (successes != 1) {
     return 3;
+  }
+
+  // break and continue leave only the guarded block.
+  int cleanups = 0;
+  if (leave_by_return(cleanups) != 1 || leave_by_break_or_continue(cleanups) != 6 || cleanups != 7) {
+    return 5;
   }
 
 #if defined(__cpp_exceptions) || defined(_CPPUNWIND)

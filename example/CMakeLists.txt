@@ -8,7 +8,6 @@ if(MSVC)
     if(HAS_PERMISSIVE_FLAG)
         set(OPTIONS ${OPTIONS} /permissive-)
     endif()
-    set(OPTIONS ${OPTIONS} /wd4702) # C4702: unreachable code
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set(OPTIONS -Wall -Wextra -pedantic-errors -Werror)
 endif()

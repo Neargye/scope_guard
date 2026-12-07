@@ -3,7 +3,7 @@ include(CheckCXXCompilerFlag)
 set(CMAKE_VERBOSE_MAKEFILE ON)
 
 if(MSVC)
-    set(OPTIONS /W4 /WX /wd4702) # C4702: unreachable code
+    set(OPTIONS /W4 /WX)
     check_cxx_compiler_flag(/permissive- HAS_PERMISSIVE_FLAG)
     if(HAS_PERMISSIVE_FLAG)
         list(APPEND OPTIONS /permissive-)
@@ -38,9 +38,12 @@ target_include_directories(scope_guard-test-main PUBLIC 3rdparty/doctest)
 target_compile_definitions(scope_guard-test-main PUBLIC DOCTEST_CONFIG_USE_STD_HEADERS)
 set_target_properties(scope_guard-test-main PROPERTIES CXX_STANDARD ${DEFAULT_STD} CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
 
-# Stock Clang 22 reports __COUNTER__ in guards nested in doctest assertion arguments.
 set(DOCTEST_OPTIONS)
-if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND NOT MSVC AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 22)
+if(MSVC)
+    # C4702: doctest suites keep statements after throw on purpose. Macro tests stay strict.
+    set(DOCTEST_OPTIONS /wd4702)
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 22)
+    # Stock Clang 22 reports __COUNTER__ in guards nested in doctest assertion arguments.
     include(CheckCXXSourceCompiles)
     set(CMAKE_REQUIRED_FLAGS -pedantic-errors)
     set(CMAKE_REQUIRED_INCLUDES "${PROJECT_SOURCE_DIR}/include")

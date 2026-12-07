@@ -334,6 +334,12 @@ scope_success<F> operator<<(scope_success_tag, F&& action) noexcept(noexcept(sco
   return scope_success<F>{NEARGYE_SCOPE_GUARD_FWD(action)};
 }
 
+inline bool take_flag(bool& flag) noexcept {
+  const bool value = flag;
+  flag = false;
+  return value;
+}
+
 #undef NEARGYE_SCOPE_GUARD_MOV
 #undef NEARGYE_SCOPE_GUARD_FWD
 #undef NEARGYE_SCOPE_GUARD_NOEXCEPT
@@ -385,8 +391,8 @@ using detail::make_scope_success;
 #endif
 
 // Both loops run once, so break and continue stay inside this block.
-// The condition clears the flag, because a loop increment is unreachable code when the body always leaves.
-#define NEARGYE_SCOPE_GUARD_WITH_(flag, guard, ...) for (bool flag = true; flag;) for (auto guard = __VA_ARGS__; flag && !(flag = false);)
+// take_flag clears the flag: a loop increment is unreachable when the body always leaves, and an inline assignment triggers MSVC C4706.
+#define NEARGYE_SCOPE_GUARD_WITH_(flag, guard, ...) for (bool flag = true; flag;) for (auto guard = __VA_ARGS__; ::scope_guard::detail::take_flag(flag);)
 #define NEARGYE_SCOPE_GUARD_WITH(...)        NEARGYE_SCOPE_GUARD_COUNTER_PUSH NEARGYE_SCOPE_GUARD_WITH_(NEARGYE_SCOPE_GUARD_STR_CONCAT(NEARGYE_SCOPE_GUARD_FLAG_, NEARGYE_SCOPE_GUARD_COUNTER), NEARGYE_SCOPE_GUARD_STR_CONCAT(NEARGYE_SCOPE_GUARD_OBJECT_, NEARGYE_SCOPE_GUARD_COUNTER), __VA_ARGS__) NEARGYE_SCOPE_GUARD_COUNTER_POP
 
 // SCOPE_EXIT runs on every scope exit.

@@ -91,6 +91,7 @@ function(scope_guard_test name source)
         set_tests_properties(${target} PROPERTIES RESOURCE_LOCK scope_guard_build_tree)
     elseif(arg_RUNTIME_ERROR)
         add_test(NAME ${target} COMMAND ${CMAKE_COMMAND} "-DTEST_PROGRAM=$<TARGET_FILE:${target}>"
+                 "-DTEST_EMULATOR=$<$<BOOL:${CMAKE_CROSSCOMPILING}>:$<TARGET_PROPERTY:${target},CROSSCOMPILING_EMULATOR>>"
                  "-DEXPECTED_DIAGNOSTIC=${arg_RUNTIME_ERROR}" -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_failure.cmake")
     else()
         add_test(NAME ${target} COMMAND ${target})
